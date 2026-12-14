@@ -20,8 +20,8 @@ Workflow and job permissions are `contents: read`; report declares no secrets.
 
 Manual caller examples: [report](examples/report-caller.yml) and
 [explicit proposal](examples/proposal-caller.yml). Their wrapper SHA
-`6cf8015d4d335341ac4ddb53e64e0b8eaa7bc3f3` and action SHA
-`7df683a1792b19844e5220b6334716fa604dd789` are real local commits, **not available
+`f2597594c131958076f6bc5fc3a41d25bed54f32` and action SHA
+`8b0e491cbe0a349f54a9ccd4f2185fdffb77a53d` are real local commits, **not available
 on GitHub yet**. Publishing all ancestors unchanged preserves these pins; a
 history rewrite requires new reviewed reachable full SHAs. Installing the example alone cannot authorize proposals: an immutable owner approval and scoped installation token are still required.
 
