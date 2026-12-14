@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const {parse} = createRequire('/usr/local/renovate/package.json')('yaml');
 const read = p => parse(readFileSync('/tool/' + p, 'utf8'));
-const pin = 'DamianFlynn/avs-dependency-report@9119c021980774fdf41feac042a195b6596f6e85';
+const pin = 'DamianFlynn/avs-dependency-report@7df683a1792b19844e5220b6334716fa604dd789';
 const guard = "github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)";
 const report = read('.github/workflows/report.yml');
 const propose = read('.github/workflows/propose.yml');
