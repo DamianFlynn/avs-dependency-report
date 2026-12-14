@@ -21,7 +21,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - id: operation
-        uses: DamianFlynn/avs-dependency-report@c425876398e899520a12310de2a135676334a771
+        uses: DamianFlynn/avs-dependency-report@9119c021980774fdf41feac042a195b6596f6e85
         with:
           modules: ${{ inputs.modules }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
