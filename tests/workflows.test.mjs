@@ -21,7 +21,7 @@ function contract(workflow, mode) {
     assert.equal(input.required,true); assert.equal(input.type,'string'); assert.equal(input.default,undefined);
   }
   assert.deepEqual(job.permissions,{contents:'read'});
-  assert.equal(job.if, guard + (mode==='report' ? '' : " && inputs.confirm == 'CREATE_ONE_AVM_PR'"));
+  assert.equal(job.if, guard + (mode==='report' ? '' : " && inputs.confirm == 'CREATE_ONE_AVM_PR' && github.repository == 'DamianFlynn/avs-dependency-report-smoke' && github.run_attempt == 1"));
   assert.equal(job['runs-on'],'ubuntu-24.04'); assert.equal(job['timeout-minutes'],20);
   assert.deepEqual(Object.keys(job).sort(), mode==='report'
     ? ['if','permissions','runs-on','steps','timeout-minutes']

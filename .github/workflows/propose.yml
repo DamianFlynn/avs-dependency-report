@@ -22,7 +22,7 @@ permissions:
   contents: read
 jobs:
   propose:
-    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && inputs.confirm == 'CREATE_ONE_AVM_PR'
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && inputs.confirm == 'CREATE_ONE_AVM_PR' && github.repository == 'DamianFlynn/avs-dependency-report-smoke' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
