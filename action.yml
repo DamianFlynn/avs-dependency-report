@@ -11,7 +11,7 @@ inputs:
     description: Proposal requires CREATE_ONE_AVM_PR
     default: ''
   approval-sha:
-    description: Immutable approval authority commit selected at manual dispatch (proposal remains disabled)
+    description: Immutable approval authority commit selected at manual dispatch (local unpublished smoke-only candidate)
     default: ''
 outputs:
   report:
