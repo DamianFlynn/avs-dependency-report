@@ -71,7 +71,7 @@ test('caller examples are manual, pinned, read-only by default and explicitly pa
     assert.deepEqual(Object.keys(w.on),['workflow_dispatch']);
     assert.deepEqual(w.permissions,{contents:'read'});
     assert.deepEqual(w.jobs[mode].permissions,{contents:'read'});
-    assert.equal(w.jobs[mode].uses,`DamianFlynn/avs-dependency-report/.github/workflows/${mode==='propose'?'propose':'report'}.yml@f2597594c131958076f6bc5fc3a41d25bed54f32`);
+    assert.equal(w.jobs[mode].uses,`DamianFlynn/avs-dependency-report/.github/workflows/${mode==='propose'?'propose':'report'}.yml@1977f02dee19f2ce6338820bed171ca14985ca1f`);
     assert.equal(w.on.workflow_dispatch.inputs.modules.required,true);
     assert.ok(w.jobs[mode].if.includes('github.event.repository.default_branch'));
   }
