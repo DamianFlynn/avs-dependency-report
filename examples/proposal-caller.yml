@@ -24,7 +24,7 @@ jobs:
     if: inputs.create_one_pr == true && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     permissions:
       contents: read
-    uses: DamianFlynn/avs-dependency-report/.github/workflows/propose.yml@af035d58c27b8b623228a8e62a08aa32a185e4b9
+    uses: DamianFlynn/avs-dependency-report/.github/workflows/propose.yml@207914612a921965d1f7efd28a2aef1580784eab
     with:
       modules: ${{ inputs.modules }}
       confirm: CREATE_ONE_AVM_PR

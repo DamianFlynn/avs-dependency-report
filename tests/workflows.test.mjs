@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const {parse} = createRequire('/usr/local/renovate/package.json')('yaml');
 const read = p => parse(readFileSync('/tool/' + p, 'utf8'));
-const pin = 'DamianFlynn/avs-dependency-report@c425876398e899520a12310de2a135676334a771';
+const pin = 'DamianFlynn/avs-dependency-report@9119c021980774fdf41feac042a195b6596f6e85';
 const guard = "github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)";
 const report = read('.github/workflows/report.yml');
 const propose = read('.github/workflows/propose.yml');
@@ -71,7 +71,7 @@ test('caller examples are manual, pinned, read-only by default and explicitly pa
     assert.deepEqual(Object.keys(w.on),['workflow_dispatch']);
     assert.deepEqual(w.permissions,{contents:'read'});
     assert.deepEqual(w.jobs[mode].permissions,{contents:'read'});
-    assert.equal(w.jobs[mode].uses,`DamianFlynn/avs-dependency-report/.github/workflows/${mode==='propose'?'propose':'report'}.yml@af035d58c27b8b623228a8e62a08aa32a185e4b9`);
+    assert.equal(w.jobs[mode].uses,`DamianFlynn/avs-dependency-report/.github/workflows/${mode==='propose'?'propose':'report'}.yml@207914612a921965d1f7efd28a2aef1580784eab`);
     assert.equal(w.on.workflow_dispatch.inputs.modules.required,true);
     assert.ok(w.jobs[mode].if.includes('github.event.repository.default_branch'));
   }

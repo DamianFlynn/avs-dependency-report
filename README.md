@@ -18,8 +18,8 @@ Workflow and job permissions are `contents: read`; report declares no secrets.
 
 Manual caller examples: [report](examples/report-caller.yml) and
 [explicit proposal](examples/proposal-caller.yml). Their wrapper SHA
-`af035d58c27b8b623228a8e62a08aa32a185e4b9` and action SHA
-`c425876398e899520a12310de2a135676334a771` are real local commits, **not available
+`207914612a921965d1f7efd28a2aef1580784eab` and action SHA
+`9119c021980774fdf41feac042a195b6596f6e85` are real local commits, **not available
 on GitHub yet**. Publishing all ancestors unchanged preserves these pins; a
 history rewrite requires new reviewed reachable full SHAs. Installing the example alone cannot enable proposals:
 the action at that pin refuses proposals before network access.
@@ -40,8 +40,11 @@ adapter, not a claim that the full Renovate local CLI has run.
 Supported syntax is an unambiguous single-line `module` declaration with a stable
 `x.y.z` pin using `br/public:avm/...` or
 `br:mcr.microsoft.com/bicep/avm/...`. Child module paths are supported. Comments
-and string literals are lexed separately. Ordinary and `$'''...'''` multiline
+and string literals are lexed separately. Ordinary and dollar-prefixed multiline
 interpolation support nested strings, expressions, comments and balanced delimiters.
+The number of leading dollars sets the interpolation delimiter: `$$'''...'''`
+treats `${` as literal text and `$${...}` as interpolation. Prefixes over 64
+dollars fail explicitly.
 Multiline closing runs consume extra quotes as literal content before the final
 three closing quotes. Malformed string/interpolation boundaries, excessive nesting,
 CRLF/CR line endings and UTF-8 BOMs are rejected before lookup or writing;
