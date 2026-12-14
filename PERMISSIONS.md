@@ -46,8 +46,10 @@ Other qualification limits:
 - Upstream also pushes and removes a temporary `refs/renovate/branches/...` ref.
   Review that write in addition to the final branch, Git data API writes and PR.
 - Report lookup egress is network-restricted to MCR. Proposal needs GitHub API/git
-  access and uses a bridge network with fixed tool-owned configuration; it is not
-  equivalent to report's MCR-only network isolation. Consumer config is ignored.
+  access through a separate tokenless CONNECT gateway, with the writer on an
+  internal-only network. Its exact TLS hosts are api.github.com, github.com and
+  mcr.microsoft.com. This restricts hosts/ports, not HTTP paths or repository
+  permissions. Consumer config is ignored; see QUALIFICATION.md for boundaries.
 - The writer clones the default branch. The pre-launch SHA check is not atomic
   with that clone: another actor can move the branch after the check. Post-write
   validation detects base/content drift but cannot undo a write. Qualify on a
@@ -55,11 +57,32 @@ Other qualification limits:
 - One-group configuration, preexisting-PR refusal, workflow concurrency and limits
   bound the intended behavior. They are not a GitHub-side quota against another
   actor concurrently using the same App. Use a dedicated App/token and serialize.
-- No report/proposal workflow has been hosted. A green local suite does not prove
-  authentication, shared action delivery, live MCR, ordinary CI triggers, approval
-  enforcement, or absence of all downstream deployments.
+- The owner reported hosted report success in run 49329657437; the saved artifact
+  selects the resource-group patch 0.4.1 to 0.4.4. No live proposal is qualified.
+  Local mocks do not prove App grants, ordinary PR CI, approval enforcement or
+  absence of downstream deployments.
 
 GitHub documents exceptions to ordinary `GITHUB_TOKEN` event suppression,
 including approval-required PR runs. Use an installation token and observe the
 actual PR CI rather than assuming ordinary token-created events behave normally:
 [GitHub token events](https://docs.github.com/en/actions/concepts/security/github_token).
+
+## Additional qualification evidence
+
+The full unmodified pinned CLI now runs inside the actual restricted writer
+network through the actual gateway to synthetic TLS GitHub/git/MCR services.
+The fixture records every request and rejects unimplemented write routes. The
+recorded write surface is Git smart HTTP receive-pack, Git trees/commits/refs,
+and one Pull requests POST; GraphQL POST is a read operation. The same CLI makes
+an Issues field read. Denying that field with a synthetic GraphQL FORBIDDEN error
+fails the operation without creating a PR; a conservative possible-write receipt
+is still retained. This demonstrates the dependency on Issues read, **not** a
+claim that the fake server validates actual GitHub App grants. No real token was
+used. Unit tests also invoke the pinned platform initRepo/createPr directly.
+
+GitHub's actual permission enforcement, App-token identity/expiry and any extra
+endpoint needed in the private live repository remain acceptance evidence. On
+any denied endpoint, stop and reconcile; do not broaden permissions or rerun.
+Checks/Actions reads used later by the owner for acceptance need not be granted
+to the writer App. Owner issuance requirements and exact run/reconciliation
+steps are in [QUALIFICATION.md](QUALIFICATION.md).

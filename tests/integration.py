@@ -60,6 +60,8 @@ with tempfile.TemporaryDirectory(prefix='avm-integration-') as name:
             time.sleep(.25)
         else: raise AssertionError('fixture-startup')
         executed=[]
+        probed=[]
+        service_ip=command('docker','inspect','--format','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',server)
         force_nonzero=False
         exit_hook=directory/'exit-hook.mjs'
         exit_hook.write_text("process.on('exit', () => { process.exitCode = 17; });\n")
@@ -73,6 +75,18 @@ with tempfile.TemporaryDirectory(prefix='avm-integration-') as name:
                 if force_nonzero and args[-1].endswith('/renovate.js'):
                     position=args.index(image)
                     args=args[:position]+['-v',str(exit_hook)+':/exit-hook.mjs:ro']+args[position:position+1]+['--import','/exit-hook.mjs']+args[position+1:]
+            if args[:2]==['docker','run'] and args[-1].endswith('/renovate.js') and not probed:
+                # Same isolated network as the writer; no external/public destination is contacted.
+                code="""const net=require('net'),http=require('http'),assert=require('assert');
+(async()=>{
+const status=await new Promise((ok,no)=>{const r=http.request({host:'writer-gateway',port:8080,method:'CONNECT',path:'forbidden.invalid:443'});r.on('connect',(v,s)=>{s.destroy();ok(v.statusCode)});r.on('error',no);r.end()});assert.equal(status,403);
+const connected=await new Promise(ok=>{const s=net.connect({host:process.argv[1],port:443});s.on('connect',()=>{s.destroy();ok(true)});s.on('error',()=>ok(false));s.setTimeout(800,()=>{s.destroy();ok(false)})});assert.equal(connected,false);
+})().catch(e=>{console.error(e);process.exitCode=1});"""
+                probe=args[:args.index(image)+1]+['-e',code,service_ip]
+                # Reuse the container name only after the short probe exits (--rm).
+                original_execute(probe)
+                probed.append(True)
+                print('PASS actual writer network denies other CONNECT host and direct fake-service IP')
             executed.append(args)
             try:
                 output=original_execute(args, **kw)
@@ -109,6 +123,7 @@ with tempfile.TemporaryDirectory(prefix='avm-integration-') as name:
             print('PASS full report MCR denial produces failure, no partial success')
             approval=dict(repository='owner/fixture',defaultBranch='trunk',baseSha=sha,appLogin='fixture-bot[bot]')
             selected=result['results']
+            approval['expectedUpdates']=[dict(file=r['file'],reference=r['reference'],selected=r['selected']) for r in selected]
             work=directory/'writer';work.mkdir();receipt=directory/'receipt.json'
             outcome=main.run_proposal(client,approval,selected,caller,work,'ghs_FAKE',receipt)
             assert outcome['number']==1 and json.loads(receipt.read_text())['stage']=='verified'
@@ -117,8 +132,26 @@ with tempfile.TemporaryDirectory(prefix='avm-integration-') as name:
             try: proposal.remote_gate(client,approval)
             except ValueError as error: assert str(error)=='proposal-already-open'
             else: raise AssertionError('repeat allowed')
+            observed=client.get('/test/records')
+            assert ['permission','read','issues'] in observed
+            for host,method,route in observed:
+                if method in ('POST','PATCH','DELETE','PUT'):
+                    assert (host=='api.github.com' and route in ('/graphql','/repos/owner/fixture/pulls','/repos/owner/fixture/git/trees','/repos/owner/fixture/git/commits','/repos/owner/fixture/git/refs','/repos/owner/fixture/git/refs/heads/avm-deps/public-avm-pins')) or (host=='github.com' and route in ('/owner/fixture.git/git-upload-pack','/owner/fixture.git/git-receive-pack')), (host,method,route)
+            print('Observed pinned CLI request inventory:',json.dumps(sorted(set(tuple(r) for r in observed if not r[2].startswith('/test/')))))
+            writer_calls=[call for call in executed if call[-1].endswith('/renovate.js')]
+            assert all(any(arg.startswith('--network=avm-write-net-') for arg in call) for call in writer_calls)
+            assert all('--env=HTTPS_PROXY=http://writer-gateway:8080' in call for call in writer_calls)
             print('PASS full pinned Renovate CLI creates one exact two-line pin PR, ignores consumer config, repeat refused')
             client.get('/test/reset')
+            client.get('/test/deny-issues')
+            work=directory/'writer-denied-issues';work.mkdir();receipt=directory/'issues-receipt.json'
+            try: main.run_proposal(client,approval,selected,caller,work,'ghs_FAKE',receipt)
+            except (ValueError,subprocess.CalledProcessError): pass
+            else: raise AssertionError('missing Issues read accepted')
+            assert client.get('/repos/owner/fixture/pulls')==[]
+            assert json.loads(receipt.read_text())['writes']=='possible'
+            client.get('/test/allow-issues')
+            print('PASS full CLI denied Issues read fails and records possible writes, no retry')
             work=directory/'writer-failure';work.mkdir();receipt=directory/'failed-receipt.json'
             force_nonzero=True
             try: main.run_proposal(client,approval,selected,caller,work,'ghs_FAKE',receipt)
@@ -127,6 +160,7 @@ with tempfile.TemporaryDirectory(prefix='avm-integration-') as name:
             finally: force_nonzero=False
             assert len(client.get('/repos/owner/fixture/pulls'))==1
             assert json.loads(receipt.read_text())['writes']=='possible'
+            assert json.loads(receipt.read_text())['knownPr']['number']==1
             print('PASS full writer followed by nonzero leaves PR and conservative persisted receipt')
             client.get('/test/reset')
             work=directory/'writer-race';work.mkdir();receipt=directory/'race-receipt.json'

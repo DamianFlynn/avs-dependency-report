@@ -4,7 +4,7 @@ The immutable dependency order is tool T → wrapper W → caller base C → app
 T contains code but no consumer base approval. W pins T; C pins W. Only after C
 exists does an owner review its complete diff routes and issue A, containing
 `schema: 1`, `toolSha: T` and the `approved` entries. Each entry binds C, the exact
-caller, default branch, actor IDs, expiry, modules, file paths and workflow hashes.
+caller, default branch, actor IDs, expiry, modules, file paths, exact expectedUpdates and workflow hashes.
 The manual dispatch input carries A's full 40-character lowercase SHA. It is not
 embedded in C. No existing commit needs its own future identity.
 

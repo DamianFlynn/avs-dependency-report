@@ -128,7 +128,7 @@ class Contract(unittest.TestCase):
         self.assertEqual(len(api.calls), 4)
         for mutate in [lambda x: x.responses[0].update(total_count=2),
                        lambda x: x.responses[2].update(sha='b'*40),
-                       lambda x: x.responses[3].append({'head': {'ref': 'avm-deps/pins'}})]:
+                       lambda x: x.responses[3].append({'head': {'ref': 'avm-deps/public-avm-pins'}})]:
             api = Fake(); mutate(api)
             with self.assertRaises(ValueError):
                 proposal.remote_gate(api, self.approval)
@@ -191,7 +191,7 @@ class Contract(unittest.TestCase):
     def test_writer_token_only_in_process_environment(self):
         config = proposal.writer_config(self.approval, [dict(self.rows[0], selected='0.31.2')])
         with patch.dict(main.os.environ, {'DOCKER_CONFIG': '/tmp/empty-auth', 'UNRELATED_SECRET': 'must-not-pass'}), \
-             patch.object(main, 'execute', return_value='') as execute, \
+             patch.object(main, 'execute', return_value='ready') as execute, \
              patch.object(main.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', '')):
             main.writer(config, 'ghs_FAKE', self.root)
             arguments = execute.call_args.args[0]
@@ -202,7 +202,7 @@ class Contract(unittest.TestCase):
 
     def test_pr_content_verification(self):
         pr = dict(number=1, html_url='https://github.com/owner/fixture/pull/1',
-                  head={'sha': 'b'*40, 'ref': 'avm-deps/pins', 'repo': {'full_name': 'owner/fixture'}},
+                  head={'sha': 'b'*40, 'ref': 'avm-deps/public-avm-pins', 'repo': {'full_name': 'owner/fixture'}},
                   base={'sha': 'a'*40, 'ref': 'trunk'}, user={'login': 'fixture-bot[bot]'}, auto_merge=None)
         selected = [dict(self.rows[0], selected='0.31.2')]
         class Fake:

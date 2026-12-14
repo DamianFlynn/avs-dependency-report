@@ -1,0 +1,37 @@
+# Proposed consumer file only. Installing it changes C and requires a new approval.
+name: Fixture-only AVM PR check
+on:
+  pull_request:
+    paths:
+      - infra/synthetic/fixture.bicep
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare exact approved patch without executing caller code
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+          base, head = os.environ['BASE'], os.environ['HEAD']
+          assert all(re.fullmatch('[0-9a-f]{40}', value) for value in (base, head))
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          path = 'infra/synthetic/fixture.bicep'
+          assert git('diff', '--name-only', base, head).decode().splitlines() == [path]
+          old, new = git('show', base + ':' + path), git('show', head + ':' + path)
+          pin = b'br/public:avm/res/resources/resource-group:0.4.1'
+          assert old.count(pin) == 1
+          assert new == old.replace(pin, b'br/public:avm/res/resources/resource-group:0.4.4')
+          print('PASS: exactly one approved AVM patch; no compilation or deployment')
+          PY

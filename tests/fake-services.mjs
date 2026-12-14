@@ -11,6 +11,7 @@ const head = ref => git('rev-parse', ref);
 const pulls = [];
 const records = [];
 let deny = false;
+let denyIssues = false;
 function render(p) {
   return {...p, node_id:'synthetic', state:'open', labels:[], assignees:[], requested_reviewers:[],
     user:{login:'fixture-bot[bot]'}, auto_merge:null, merged_at:null, closed_at:null,
@@ -28,6 +29,8 @@ https.createServer({key:readFileSync('/tls/key.pem'),cert:readFileSync('/tls/cer
   try {
     if(path==='/test/records') return send(200,records);
     if(path==='/test/deny') {deny=true;return send(200,{});}
+    if(path==='/test/deny-issues') {denyIssues=true;return send(200,{});}
+    if(path==='/test/allow-issues') {denyIssues=false;return send(200,{});}
     if(path==='/test/allow') {deny=false;return send(200,{});}
     if(path==='/test/reset') {for(const p of pulls) git('update-ref','-d','refs/heads/'+p.branch);pulls.length=0;return send(200,{});}
     if(path==='/test/race') {
@@ -56,6 +59,10 @@ https.createServer({key:readFileSync('/tls/key.pem'),cert:readFileSync('/tls/cer
     }
     if(host!=='api.github.com') return send(403,{});
     const body=bytes.length?JSON.parse(bytes):{};
+    if(path==='/graphql' && body.query.includes('issues(')) {
+      records.push(['permission', 'read', 'issues']);
+      if(denyIssues) return send(200,{errors:[{type:'FORBIDDEN',message:'Resource not accessible by integration'}],data:null});
+    }
     if(path==='/graphql') return send(200,{data:body.query.includes('viewer')?
       {viewer:{login:'fixture-bot[bot]',databaseId:1}}:
       {repository:{id:'fixture',nameWithOwner:'owner/fixture',isFork:false,isArchived:false,hasIssuesEnabled:true,

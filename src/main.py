@@ -76,18 +76,44 @@ def report_lookup(rows, directory):
 def writer(config, token, directory):
     path = directory / 'writer.json'
     path.write_text(json.dumps(config)); os.chmod(path, 0o444)
-    runner = 'avm-writer-' + uuid.uuid4().hex
-    args = sandbox('bridge') + ['--name', runner] + mount(path, '/writer.json') + [
+    identifier = uuid.uuid4().hex
+    runner, network, proxy = 'avm-writer-' + identifier, 'avm-write-net-' + identifier, 'avm-write-proxy-' + identifier
+    args = sandbox(network) + ['--name', runner] + mount(path, '/writer.json') + [
         '--env=RENOVATE_CONFIG_FILE=/writer.json', '--env=RENOVATE_TOKEN',
         '--env=LOG_LEVEL=debug', '--env=LOG_FORMAT=json',
+        '--env=HTTP_PROXY=http://writer-gateway:8080', '--env=HTTPS_PROXY=http://writer-gateway:8080',
+        '--env=http_proxy=http://writer-gateway:8080', '--env=https_proxy=http://writer-gateway:8080',
+        '--env=NO_PROXY=', '--env=no_proxy=',
         '--entrypoint=/usr/local/renovate/node', PIN['image'], '/usr/local/renovate/dist/renovate.js']
     environment = {'PATH': os.environ['PATH'], 'HOME': os.environ['HOME'],
                    'DOCKER_CONFIG': os.environ['DOCKER_CONFIG'], 'RENOVATE_TOKEN': token}
     try:
+        execute(['docker', 'network', 'create', '--internal', network])
+        execute(['docker', 'run', '-d', '--name', proxy] + sandbox('bridge')[3:] +
+                mount(ROOT / 'src/tunnel.mjs', '/tunnel.mjs') +
+                mount(ROOT / 'src/writer-tunnel.mjs', '/writer-tunnel.mjs') +
+                ['--entrypoint=/usr/local/renovate/node', PIN['image'], '/writer-tunnel.mjs'])
+        execute(['docker', 'network', 'connect', '--alias', 'writer-gateway', network, proxy])
+        for _ in range(40):
+            if 'ready' in execute(['docker', 'logs', proxy]):
+                break
+            time.sleep(.25)
+        else:
+            raise ValueError('gateway-not-ready')
         output = execute(args, env=environment)
     finally:
-        cleanup = subprocess.run(['docker', 'rm', '-f', runner], capture_output=True, text=True, timeout=30)
-        require(cleanup.returncode == 0 or 'No such' in cleanup.stderr, 'writer-cleanup-failed')
+        # Cleanup failure must not mask a writer exception or discard its receipt.
+        failed = sys.exc_info()[0] is not None
+        errors = []
+        for command in (['docker', 'rm', '-f', runner], ['docker', 'rm', '-f', proxy], ['docker', 'network', 'rm', network]):
+            try:
+                cleanup = subprocess.run(command, capture_output=True, text=True, timeout=30)
+                if cleanup.returncode and 'No such' not in cleanup.stderr:
+                    errors.append(True)
+            except Exception:
+                errors.append(True)
+        if not failed:
+            require(not errors, 'writer-cleanup-failed')
     # Exit zero alone is not PR evidence; perform() checks the remote result too.
     for line in output.splitlines():
         try:
@@ -104,7 +130,7 @@ def verify_pr(client, approval, selected, root, observed=lambda pr: None):
     require(len(pulls) < 100 and len(matches) == 1, 'one-pr-required')
     pr = matches[0]
     observed({'number': pr['number'], 'url': pr['html_url'], 'headSha': pr['head']['sha']})
-    require(pr['base']['ref'] == approval['defaultBranch'] and pr['base']['sha'] == approval['baseSha']
+    require(pr['head']['ref'] == 'avm-deps/public-avm-pins' and pr['base']['ref'] == approval['defaultBranch'] and pr['base']['sha'] == approval['baseSha']
             and pr['head']['repo']['full_name'] == approval['repository']
             and pr['user']['login'] == approval['appLogin'] and pr.get('auto_merge') is None, 'pr-provenance')
     expected = {}
@@ -127,27 +153,53 @@ def verify_pr(client, approval, selected, root, observed=lambda pr: None):
 
 def persist_receipt(path, value):
     # Persist before invoking any token-bearing writer; never clear on failure.
-    with open(path, 'w') as handle:
+    temporary = path.with_suffix('.tmp')
+    with open(temporary, 'w') as handle:
         json.dump(value, handle, indent=2)
         handle.flush()
         os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def reconcile(client, approval, record, receipt):
+    # One bounded read, never another writer invocation; absence is not proof of no writes.
+    try:
+        pulls = client.get('/repos/' + approval['repository'] + '/pulls?state=all&per_page=100&sort=created&direction=desc')
+        record['observedPrs'] = [dict(number=p['number'], url=p['html_url'], headSha=p['head']['sha'])
+                                 for p in pulls if p['head']['ref'].startswith('avm-deps/')]
+        if len(record['observedPrs']) == 1:
+            record['knownPr'] = record['observedPrs'][0]
+        record['reconciliation'] = 'partial-page' if len(pulls) >= 100 else 'read-complete-not-write-proof'
+    except Exception:
+        record['reconciliation'] = 'read-failed'
+    persist_receipt(receipt, record)
 
 
 def run_proposal(client, approval, selected, root, directory, token, receipt, write=writer):
+    expected = [dict(file=r['file'], reference=r['reference'], selected=r['selected'])
+                for r in selected if r['version'] != r['selected']]
+    require(sorted(expected, key=lambda x: json.dumps(x, sort_keys=True)) ==
+            sorted(approval.get('expectedUpdates', []), key=lambda x: json.dumps(x, sort_keys=True)),
+            'unreviewed-selection')
     remote_gate(client, approval)
     record = dict(writerStarted=True, writes='possible', stage='writer',
                   repository=approval['repository'], baseSha=approval['baseSha'], knownPr=None)
     persist_receipt(receipt, record)
-    write(writer_config(approval, selected), token, directory)
-    record['stage'] = 'verification'
-    persist_receipt(receipt, record)
-    def observed(pr):
-        record['knownPr'] = pr
+    try:
+        write(writer_config(approval, selected), token, directory)
+        record['stage'] = 'verification'
         persist_receipt(receipt, record)
-    outcome = verify_pr(client, approval, selected, root, observed)
-    record.update(stage='verified', knownPr=outcome)
-    persist_receipt(receipt, record)
-    return outcome
+        def observed(pr):
+            record['knownPr'] = pr
+            persist_receipt(receipt, record)
+        outcome = verify_pr(client, approval, selected, root, observed)
+        record.update(stage='verified', knownPr=outcome)
+        persist_receipt(receipt, record)
+        return outcome
+    except (Exception, KeyboardInterrupt):
+        reconcile(client, approval, record, receipt)
+        raise
+
 
 
 def perform(mode, env, root, directory, lookup=report_lookup, github_factory=GitHub, write=writer, receipt=None):
@@ -196,6 +248,12 @@ def main():
     output.mkdir()
     failed = False
     receipt = output / 'possible-write.json'
+    # Export the artifact directory before any operation, including image acquisition.
+    persist_receipt(output / 'report.json', {'status': 'interrupted-or-running', 'mode': mode})
+    with open(os.environ['GITHUB_OUTPUT'], 'a') as handle:
+        handle.write('report=' + str(output) + '\n')
+        handle.flush()
+        os.fsync(handle.fileno())
     try:
         require(mode != 'propose' or PROPOSALS_QUALIFIED, 'proposal-not-qualified')
         with tempfile.TemporaryDirectory(prefix='public-avm-') as name:
@@ -206,11 +264,11 @@ def main():
             os.environ['DOCKER_CONFIG'] = str(docker_config)
             execute(['docker', 'pull', PIN['image']])
             result = perform(mode, os.environ, Path(os.environ['GITHUB_WORKSPACE']).resolve(), directory, receipt=receipt)
-    except Exception as error:
+    except (Exception, KeyboardInterrupt) as error:
         # Fixed categories only; exception text may include tokens or consumer data.
         reason = 'validation-failed' if isinstance(error, ValueError) else 'runtime-failed'
         if isinstance(error, ValueError) and str(error) in {
-                'proposal-not-qualified', 'source-byte-format',
+                'proposal-not-qualified', 'source-byte-format', 'unreviewed-selection',
                 'gateway-not-ready', 'cleanup-failed', 'writer-cleanup-failed',
                 'writer-warning-or-error', 'pr-provenance', 'unexpected-pr-content',
                 'unexpected-pr-files', 'one-pr-required'}:
@@ -222,9 +280,7 @@ def main():
         result, failed = {'status': 'failed', 'reason': reason}, True
     if receipt.exists():
         result['writeReceipt'] = json.loads(receipt.read_text())
-    (output / 'report.json').write_text(json.dumps(result, indent=2) + '\n')
-    with open(os.environ['GITHUB_OUTPUT'], 'a') as handle:
-        handle.write('report=' + str(output / 'report.json') + '\n')
+    persist_receipt(output / 'report.json', result)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as handle:
         handle.write('Public AVM dependency operation: ' + result['status'] + '. See normalized artifact.\n')
         if result.get('coverageStatus') == 'incomplete-without-syntax-validation':
@@ -236,4 +292,5 @@ if __name__ == '__main__':
     def interrupted(*args):
         raise RuntimeError('interrupted')
     signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGINT, interrupted)
     sys.exit(main())

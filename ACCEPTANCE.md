@@ -1,48 +1,21 @@
 # One approved real PR: future acceptance, not authorization
 
-Report publication review is separate from live proposal qualification. Both need
-exact-head review and owner rights/license/author-email acceptance; report also
-needs a hosted cross-repository trial after separately authorized publication.
-The live proposal entry point is currently build-disabled, even with an approval
-and token. No live write should be attempted using this release.
+The current executable run-card specification is [QUALIFICATION.md](QUALIFICATION.md).
+It targets only `DamianFlynn/avs-dependency-report-smoke`, starting from the
+existing fixture baseline, and defines the exact one-line 0.4.1 to 0.4.4 patch.
+The public/default writer remains build-disabled and real approvals remain empty.
 
-Candidate disposable consumer: `DamianFlynn/avs-dependency-report-test`, containing
-only independently authored synthetic public module references and nondeployment
-validation CI. Nothing here creates that repository or changes a consumer.
+Hosted report 49329657437 is report evidence only. A real proposal still needs
+independent review, an owner-authorized single-consumer enabling release, the
+acyclic T → W → C → A chain, reviewed fixture-only PR CI and an owner-issued
+single-repository installation token with documented narrow grants. Installing
+the consumer workflows changes the approved base; the old fixture SHA cannot
+serve as C after that installation.
 
-1. Review the exact tool commit and provenance, then separately authorize public
-   repository creation/publication. Pin both reusable workflows and their action
-   to existing reviewed commits; the example SHAs are local until published.
-2. Verify caller Actions policy and publish a manual report caller. Report must
-   run on its own default-branch event SHA, resolve tooling from the personal
-   action repository, fetch only public data, and produce complete normalized
-   results. Compare branch/PR/head state before/after; no App token may be supplied
-   and no source, branch, issue or PR may be created. Also exercise failure cases.
-3. Before any real proposal, review all files in the anticipated version-only diff
-   and every workflow route they activate (`push`, `pull_request`,
-   `pull_request_target`, downstream reusable calls and actor conditions).
-   Ensure ordinary CI runs and no unapproved deployment/privileged workflow runs.
-   Freeze the base for the controlled trial, record workflow hashes, paths,
-   modules, actor IDs and expiry in an immutable owner-issued approval following
-   the acyclic release order in `APPROVALS.md`. Confirm exclusive authority-branch
-   control, exact tool binding and select the approval SHA at dispatch.
-4. Separately authorize the owner to provision a dedicated App installed only on
-   that repository, with the reviewed narrow grants. Record issuance/permission
-   evidence and issue a short-lived installation token. Do not grant bypass,
-   automerge or deployment authority. Qualification must resolve the gaps in
-   `PERMISSIONS.md` before approving general consumer use.
-5. Dispatch the explicitly named manual proposal caller with confirmation and
-   only the named installation-token secret. Verify exactly one grouped public
-   AVM patch-pin PR, expected bot/base/head, exact content and no extra files or
-   commits. Capture run ID/attempt, tool/source/image SHAs, PR URL, diff and API
-   evidence without credentials. Review Git data API writes and temporary
-   `refs/renovate/branches/...` refs as well as the final branch and PR.
-   A failure may leave a branch/PR; inspect the persisted possible-write receipt,
-   known PR and remote state manually. Never interpret a failed job as no writes.
-6. Observe normal PR CI on the exact head and preserved human approval/branch
-   protections. No merge or deploy is part of this test. Repeat while the PR is
-   open and verify the gate refuses a second write. Revoke the token; cleanup or
-   merge requires separate owner authorization.
-
-Success is one real verified proposal plus no-write report evidence, not just
-exit zero or a mocked POST. Public availability alone does not approve any caller.
+Acceptance is one real grouped PR with the exact fixture diff, expected bot and
+base/head, successful ordinary PR CI on that head, unchanged default branch,
+no auto-merge and no deployment. Observe the one dispatch only. Never rerun it
+or perform an extra live repeat test: repeat refusal is covered by local mocks.
+Failure/cancellation requires the run card's read-only reconciliation, including
+temporary refs, even if no artifact or PR exists. Cleanup is a separate owner
+operation. No merge is part of this test.

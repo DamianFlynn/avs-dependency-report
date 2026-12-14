@@ -3,16 +3,29 @@
   "repository": "owner/fixture",
   "defaultBranch": "trunk",
   "baseSha": "0000000000000000000000000000000000000000",
-  "actorIds": ["0"],
+  "actorIds": [
+    "0"
+  ],
   "expires": "2020-01-01T00:00:00Z",
-  "modules": ["avm/res/storage/storage-account"],
+  "modules": [
+    "avm/res/storage/storage-account"
+  ],
   "appLogin": "example-bot[bot]",
   "permissionReview": "contents:write,pull_requests:write,issues:read,metadata:read",
   "routeReview": {
     "reviewer": "REQUIRES_OWNER_REVIEW",
     "evidence": "REQUIRES_EXACT_DIFF_AND_ALL_ROUTES",
     "noDeployment": false,
-    "paths": ["nested/sample.bicep"],
+    "paths": [
+      "nested/sample.bicep"
+    ],
     "workflowHashes": {}
-  }
+  },
+  "expectedUpdates": [
+    {
+      "file": "nested/sample.bicep",
+      "reference": "br/public:avm/res/storage/storage-account:0.31.0",
+      "selected": "0.31.2"
+    }
+  ]
 }

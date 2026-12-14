@@ -111,10 +111,10 @@ After the writer returns, read-only verification requires exactly one bot PR,
 the approved base and expected App login, no automerge, exactly the changed files,
 and byte-for-byte expected version replacements. Unexpected changes fail the
 operation; **a failure after writer launch does not prove no writes occurred**.
-A flushed receipt is persisted before writer invocation with `writerStarted: true`,
+An atomic, flushed receipt is persisted before writer invocation with `writerStarted: true`,
 `writes: possible`, repository, base SHA and stage. It survives nonzero exit,
 timeout and post-write verification failure; a discovered PR is recorded before
-its provenance checks. The final JSON embeds that receipt, including on failure.
+its provenance checks. Writer failures also attempt a bounded read-only lookup of open and closed PRs. The artifact directory is exported before work begins; SIGINT/SIGTERM handling retains local evidence, but hard cancellation can still prevent upload. The final JSON embeds the receipt when finalization runs.
 There is no automatic rollback. Repeating while its PR is open is refused rather
 than creating another PR. CI results and human approval remain independent gates.
 
@@ -148,3 +148,10 @@ No test creates a live PR or proves real token permissions.
 
 This is independently authored glue based on public sources; see
 [provenance and licenses](PROVENANCE.md). It is not a formal clean-room claim.
+
+See the [one-PR qualification run card](QUALIFICATION.md) for the exact disposable
+fixture patch, proposed CI, owner operations, network boundary and read-only
+reconciliation after any failure. Proposal selections must match approval
+`expectedUpdates` before the writer starts. The writer now uses an internal
+network with a tokenless gateway limited to GitHub API/git and public MCR TLS
+hosts; this is a host restriction, not a path firewall or whole-job egress claim.
