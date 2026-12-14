@@ -36,7 +36,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - id: operation
-        uses: DamianFlynn/avs-dependency-report@7df683a1792b19844e5220b6334716fa604dd789
+        uses: DamianFlynn/avs-dependency-report@8b0e491cbe0a349f54a9ccd4f2185fdffb77a53d
         env:
           PROPOSAL_TOKEN: ${{ secrets.proposal_token }}
         with:
