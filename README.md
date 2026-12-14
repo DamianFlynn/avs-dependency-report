@@ -1,11 +1,13 @@
 # Public AVM dependency report and proposals
 
-Local MVP intended for the public repository `DamianFlynn/avs-dependency-report`.
-It has not been published or run against a live consumer. The default path reports
-public AVM patch updates. **The separate proposal entry point is build-disabled**
-(`PROPOSALS_QUALIFIED = False`) pending live permission, egress and base-race
-qualification. No input or token enables it. The shipped approval list is also
-empty. Its writer is exercised only by synthetic offline integration tests.
+**LOCAL, UNPUBLISHED single-consumer enabling candidate.** The published release
+and the separately reviewed disabled branch are unchanged. Report remains the
+default mode. This build permits entry to proposal qualification only for the
+exact repository `DamianFlynn/avs-dependency-report-smoke` and run attempt 1,
+before authentication or network access. No input or authority manifest can widen
+that code lock. The real approval ledger is empty: no live consumer is enrolled.
+The earlier published report succeeded; this candidate has only local fake-service
+evidence and requires independent review before any publication or hosted trial.
 
 ## Interface
 
@@ -21,13 +23,13 @@ Manual caller examples: [report](examples/report-caller.yml) and
 `6cf8015d4d335341ac4ddb53e64e0b8eaa7bc3f3` and action SHA
 `7df683a1792b19844e5220b6334716fa604dd789` are real local commits, **not available
 on GitHub yet**. Publishing all ancestors unchanged preserves these pins; a
-history rewrite requires new reviewed reachable full SHAs. Installing the example alone cannot enable proposals:
-the action at that pin refuses proposals before network access.
+history rewrite requires new reviewed reachable full SHAs. Installing the example alone cannot authorize proposals: an immutable owner approval and scoped installation token are still required.
 
 The intended public host can serve public, internal and private callers if their
 Actions policies permit all referenced workflows/actions. No internal/shared-host
 access or consumer repository credentials are needed to download public tooling.
-Each caller still needs its own proposal approval and correctly scoped token.
+Report remains portable across callers. This proposal candidate is restricted to
+the smoke repository, which still needs its own approval and correctly scoped token.
 
 The report inventories `.bicep` files, validates the requested public modules,
 uses Renovate's actual Docker datasource and SemVer implementation in an immutable
@@ -79,7 +81,7 @@ Artifacts expire after three days. Failed results contain no raw process output.
 
 ## Proposal is a separate authority boundary
 
-The disabled proposal interface requires an explicit full `approval-sha`,
+The locally locked proposal interface requires an explicit full `approval-sha`,
 `confirm: CREATE_ONE_AVM_PR` and
 the explicitly named `proposal_token` secret. It never creates an App, private key
 or token, and never uses `secrets: inherit`. The owner must supply a short-lived

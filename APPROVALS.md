@@ -1,4 +1,4 @@
-# Acyclic approval authority (proposal entry point remains disabled)
+# Acyclic approval authority (local unpublished smoke-only candidate)
 
 The immutable dependency order is tool T → wrapper W → caller base C → approval A.
 T contains code but no consumer base approval. W pins T; C pins W. Only after C
@@ -28,6 +28,7 @@ history casually. No such branch or real approval has been created by this task.
 `tests/test_revision.py` creates real local git objects in order, exercises the
 same resolver against a read-only git-backed mock of the two GitHub endpoints,
 and rejects floating identities, a different tool and divergent authority. The
-shipping entry point rejects proposals regardless of the manifest while egress,
-permissions and base races remain unqualified. Enabling requires a new reviewed
-tool release and repeating the chain above, not an environment-variable override.
+local candidate entry point rejects every repository except the hard-coded smoke
+repository before manifest fetch, and rejects run attempts other than 1. Its
+real ledger is empty. Publication and hosted acceptance require exact-head review
+and the chain above; an environment override cannot broaden the build lock.

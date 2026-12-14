@@ -13,7 +13,7 @@ import urllib.parse
 import signal
 
 from inventory import modules, require, scan
-from proposal import GitHub, local_gate, remote_gate, writer_config, load_approvals, PROPOSALS_QUALIFIED
+from proposal import GitHub, local_gate, remote_gate, writer_config, load_approvals, entry_gate
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = json.loads((ROOT / 'toolchain.json').read_text())
@@ -203,8 +203,7 @@ def run_proposal(client, approval, selected, root, directory, token, receipt, wr
 
 
 def perform(mode, env, root, directory, lookup=report_lookup, github_factory=GitHub, write=writer, receipt=None):
-    require(mode in ('report', 'propose'), 'unknown-mode')
-    require(mode != 'propose' or PROPOSALS_QUALIFIED, 'proposal-not-qualified')
+    entry_gate(mode, env)
     event = json.loads(Path(env['GITHUB_EVENT_PATH']).read_text())
     require(env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and
             env.get('GITHUB_REPOSITORY') == event['repository']['full_name'] and
@@ -255,7 +254,7 @@ def main():
         handle.flush()
         os.fsync(handle.fileno())
     try:
-        require(mode != 'propose' or PROPOSALS_QUALIFIED, 'proposal-not-qualified')
+        entry_gate(mode, os.environ)
         with tempfile.TemporaryDirectory(prefix='public-avm-') as name:
             directory = Path(name).resolve()
             # Use an empty Docker credential store; never consume runner registry logins.
@@ -268,7 +267,7 @@ def main():
         # Fixed categories only; exception text may include tokens or consumer data.
         reason = 'validation-failed' if isinstance(error, ValueError) else 'runtime-failed'
         if isinstance(error, ValueError) and str(error) in {
-                'proposal-not-qualified', 'source-byte-format', 'unreviewed-selection',
+                'proposal-not-qualified', 'proposal-repository-not-qualified', 'proposal-rerun-forbidden', 'source-byte-format', 'unreviewed-selection',
                 'gateway-not-ready', 'cleanup-failed', 'writer-cleanup-failed',
                 'writer-warning-or-error', 'pr-provenance', 'unexpected-pr-content',
                 'unexpected-pr-files', 'one-pr-required'}:
@@ -288,9 +287,13 @@ def main():
     return int(failed)
 
 
-if __name__ == '__main__':
+def cli():
     def interrupted(*args):
         raise RuntimeError('interrupted')
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
-    sys.exit(main())
+    return main()
+
+
+if __name__ == '__main__':
+    sys.exit(cli())

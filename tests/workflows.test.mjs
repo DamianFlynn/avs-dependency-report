@@ -48,7 +48,7 @@ test('default report has no secret or write authority; proposal is explicit and 
   const action=read('action.yml');
   assert.equal(action.inputs.mode.default,'report');
   assert.equal(action.runs.steps[0].env.ACTION_HOME,'${{ github.action_path }}');
-  assert.equal(action.runs.steps[0].run,'python3 "$ACTION_HOME/src/main.py" "$AVM_MODE"');
+  assert.equal(action.runs.steps[0].run,'exec python3 "$ACTION_HOME/src/main.py" "$AVM_MODE"');
 });
 test('workflow mutations cannot widen authority or change source/tool pins',()=>{
   for(const [workflow,mode] of [[report,'report'],[propose,'propose']]) {

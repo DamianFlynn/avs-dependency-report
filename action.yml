@@ -29,4 +29,4 @@ runs:
         AVM_MODE: ${{ inputs.mode }}
         INPUT_CONFIRM: ${{ inputs.confirm }}
         INPUT_APPROVAL_SHA: ${{ inputs.approval-sha }}
-      run: python3 "$ACTION_HOME/src/main.py" "$AVM_MODE"
+      run: exec python3 "$ACTION_HOME/src/main.py" "$AVM_MODE"

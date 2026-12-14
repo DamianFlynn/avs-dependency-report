@@ -1,13 +1,15 @@
 # One disposable proposal: review and run card
 
-This local revision **cannot run a proposal**: the public/default entry point is
-build-disabled and `consumers.json` is empty. It is not the eventual enabling
-release. No input, approval, secret or environment override enables it. The
-following is a future owner-operated run card, not authorization to execute it.
+This is a **LOCAL, UNPUBLISHED enabling candidate**, not the published release.
+The default mode remains report. Proposal entry is code-locked to exactly the
+smoke repository and run attempt 1 before authentication or network work. The
+real `consumers.json` is empty; no live approval or enrollment exists. Independent
+review and explicit owner setup/publication authorization remain prerequisites.
+The following is a future owner-operated run card, not authorization to execute it.
 
 ## Exact target and patch
 
-Only `DamianFlynn/avs-dependency-report-smoke`, private, default branch `main`.
+Only `DamianFlynn/avs-dependency-report-smoke`, public, default branch `main`.
 The baseline is `59c9f53c25caf094bcfa1e3499fed891ef09668c`. The saved report from
 [run 49329657437](https://github.com/DamianFlynn/avs-dependency-report-smoke/actions/runs/49329657437)
 selects one update, in `infra/synthetic/fixture.bicep`:
@@ -34,11 +36,11 @@ It is a `pull_request` check, never `pull_request_target`, and uses read permiss
 
 ## Prerequisites and immutable order
 
-1. Independent exact-head review of this disabled revision, including the host
+1. Independent exact-head review of this local candidate, including the host
    allowlist, receipt limitations, upstream permission inventory and base race.
-   Separately authorize an enabling change restricted to this one disposable
-   repository; keep general/default writers disabled. That change does not exist
-   here, so this run card must not be used with the current release.
+   Review the code lock in this local single-consumer enabling candidate. Only
+   after exact-head clearance may the owner separately authorize publication and
+   the one hosted trial; no general consumer enabling is proposed.
 2. Commit reviewed tool T; commit wrapper W pinning T; publish their existing
    immutable history only with owner authorization. Install the two reviewed
    consumer workflows to create C (C pins W). Record all workflow SHA-256 hashes,
@@ -79,8 +81,7 @@ It is a `pull_request` check, never `pull_request_target`, and uses read permiss
 ## One run and acceptance
 
 Freeze `main` at C and serialize all writers, including humans and other Apps,
-through final verification. Before dispatch, read-only recheck C, no open
-`avm-deps/` PR, no leftover `avm-deps/` branch or `refs/renovate/` ref, selected
+through final verification. Before dispatch, read-only recheck C, no `avm-deps/` PR in any state (including closed/merged), no leftover `avm-deps/` branch or `refs/renovate/` ref, selected
 repository/permissions, expiry and expected bot. Stop on any unknown or mismatch.
 Choose `main` and dispatch the installed manual proposal workflow **once** with
 `create_one_pr=true`, the exact modules JSON above and `approval_sha=A`.
@@ -121,7 +122,9 @@ are published to GITHUB_OUTPUT. Before writer launch, an atomic fsynced receipt
 records writes=possible. Writer exceptions, nonzero exits and verification
 failures trigger one bounded read-only lookup of recent open **and closed** PRs;
 known PRs are retained even when validation fails. A failed/partial lookup never
-means no writes. SIGINT/SIGTERM are handled and cleanup attempted; SIGKILL cannot
+means no writes. The composite uses `exec python3` so signals to the launched bash PID reach
+Python directly. Bash-entry SIGINT/SIGTERM tests stop the synthetic writer and
+retain reconciled receipts; real hosted cancellation is still unproven. SIGKILL cannot
 run handlers. GitHub cancellation can kill the runner or artifact upload, outputs
 may not propagate from a failed composite, and a hard job timeout can interrupt
 cleanup/reconciliation. Local receipt persistence is not guaranteed remote

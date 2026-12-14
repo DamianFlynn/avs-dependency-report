@@ -40,9 +40,9 @@ class Revisions(unittest.TestCase):
                     inventory.scan(root, [MODULE])
                 self.assertEqual((root / 'main.bicep').read_bytes(), content)
 
-    def test_proposal_is_build_disabled(self):
-        self.assertFalse(main.PROPOSALS_QUALIFIED)
-        with self.assertRaisesRegex(ValueError, 'proposal-not-qualified'):
+    def test_proposal_is_build_locked(self):
+        self.assertTrue(proposal.PROPOSALS_QUALIFIED)
+        with self.assertRaisesRegex(ValueError, 'proposal-repository-not-qualified'):
             main.perform('propose', {}, Path('/unused'), Path('/unused'))
 
     def test_receipt_precedes_writer_and_survives_nonzero(self):

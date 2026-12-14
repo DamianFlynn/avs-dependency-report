@@ -19,6 +19,9 @@ import main
 import inventory
 import proposal
 
+# Deliberately fake variable-length stateless-shaped token; never issued or signed.
+FAKE_TOKEN = 'ghs_123_' + 'fake_header-' * 60 + '.fake_payload.fake-signature'
+
 def command(*args):
     return subprocess.check_output(args, text=True).strip()
 
@@ -125,7 +128,7 @@ const connected=await new Promise(ok=>{const s=net.connect({host:process.argv[1]
             selected=result['results']
             approval['expectedUpdates']=[dict(file=r['file'],reference=r['reference'],selected=r['selected']) for r in selected]
             work=directory/'writer';work.mkdir();receipt=directory/'receipt.json'
-            outcome=main.run_proposal(client,approval,selected,caller,work,'ghs_FAKE',receipt)
+            outcome=main.run_proposal(client,approval,selected,caller,work,FAKE_TOKEN,receipt)
             assert outcome['number']==1 and json.loads(receipt.read_text())['stage']=='verified'
             assert len(client.get('/repos/owner/fixture/pulls'))==1
             assert command('docker','exec',server,'git','--git-dir=/tmp/repos/owner/fixture.git','show',outcome['headSha']+':main.bicep')==content.replace('0.31.0','0.31.2').strip()
@@ -145,7 +148,7 @@ const connected=await new Promise(ok=>{const s=net.connect({host:process.argv[1]
             client.get('/test/reset')
             client.get('/test/deny-issues')
             work=directory/'writer-denied-issues';work.mkdir();receipt=directory/'issues-receipt.json'
-            try: main.run_proposal(client,approval,selected,caller,work,'ghs_FAKE',receipt)
+            try: main.run_proposal(client,approval,selected,caller,work,FAKE_TOKEN,receipt)
             except (ValueError,subprocess.CalledProcessError): pass
             else: raise AssertionError('missing Issues read accepted')
             assert client.get('/repos/owner/fixture/pulls')==[]
@@ -154,7 +157,7 @@ const connected=await new Promise(ok=>{const s=net.connect({host:process.argv[1]
             print('PASS full CLI denied Issues read fails and records possible writes, no retry')
             work=directory/'writer-failure';work.mkdir();receipt=directory/'failed-receipt.json'
             force_nonzero=True
-            try: main.run_proposal(client,approval,selected,caller,work,'ghs_FAKE',receipt)
+            try: main.run_proposal(client,approval,selected,caller,work,FAKE_TOKEN,receipt)
             except subprocess.CalledProcessError as error: assert error.returncode==17
             else: raise AssertionError('nonzero did not fail')
             finally: force_nonzero=False
@@ -166,7 +169,7 @@ const connected=await new Promise(ok=>{const s=net.connect({host:process.argv[1]
             work=directory/'writer-race';work.mkdir();receipt=directory/'race-receipt.json'
             def race(*args):
                 client.get('/test/race'); main.writer(*args)
-            try: main.run_proposal(client,approval,selected,caller,work,'ghs_FAKE',receipt,race)
+            try: main.run_proposal(client,approval,selected,caller,work,FAKE_TOKEN,receipt,race)
             except ValueError as error: assert str(error)=='pr-provenance'
             else: raise AssertionError('base drift accepted')
             assert len(client.get('/repos/owner/fixture/pulls'))==1

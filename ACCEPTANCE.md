@@ -3,7 +3,8 @@
 The current executable run-card specification is [QUALIFICATION.md](QUALIFICATION.md).
 It targets only `DamianFlynn/avs-dependency-report-smoke`, starting from the
 existing fixture baseline, and defines the exact one-line 0.4.1 to 0.4.4 patch.
-The public/default writer remains build-disabled and real approvals remain empty.
+The published writer remains build-disabled. This local unpublished candidate
+locks proposal entry to the smoke repository and run attempt 1; real approvals remain empty.
 
 Hosted report 49329657437 is report evidence only. A real proposal still needs
 independent review, an owner-authorized single-consumer enabling release, the

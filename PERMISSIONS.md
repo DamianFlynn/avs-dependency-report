@@ -1,6 +1,7 @@
 # Pinned upstream permission evidence and remaining limits
 
-**Live proposal entry point is disabled in code.** Report readiness can be reviewed
+**This local unpublished candidate is code-locked to the single smoke repository;
+the published writer remains disabled.** Report readiness can be reviewed
 separately; publication does not activate writes or qualify these permissions.
 
 Renovate **45.25.3**, source
@@ -81,8 +82,26 @@ claim that the fake server validates actual GitHub App grants. No real token was
 used. Unit tests also invoke the pinned platform initRepo/createPr directly.
 
 GitHub's actual permission enforcement, App-token identity/expiry and any extra
-endpoint needed in the private live repository remain acceptance evidence. On
+endpoint needed in the public smoke repository remain acceptance evidence. On
 any denied endpoint, stop and reconcile; do not broaden permissions or rerun.
 Checks/Actions reads used later by the owner for acceptance need not be granted
 to the writer App. Owner issuance requirements and exact run/reconciliation
 steps are in [QUALIFICATION.md](QUALIFICATION.md).
+
+## Current installation-token format
+
+Checked against public GitHub guidance for this local candidate. GitHub completed
+the stateless installation-token rollout in October 2026: the documented format
+is `ghs_APPID_JWT`, with variable length. GitHub instructs clients to treat the
+suffix as opaque and not validate its JWT. See the [April migration guidance](https://github.blog/changelog/2026-04-24-notice-about-upcoming-new-format-for-github-app-installation-tokens/)
+and [October rollout notice](https://github.blog/changelog/2026-10-02-stateless-github-app-installation-tokens-rolled-out/).
+
+The local guard accepts a nonempty `ghs_` suffix without fixed length or JWT/charset
+pattern assumptions. Only non-ASCII, whitespace and control characters are rejected
+for HTTP-header transport safety. Synthetic legacy and long stateless-shaped
+fixtures include underscores, dots and hyphens; the full pinned CLI is exercised
+with the latter. No token is minted, read, decoded, verified or logged by these
+tests as a real credential. Shape is not authentication: ordinary GITHUB_TOKEN
+shares this prefix, and owner issuance evidence plus installation repository
+scope checks are still necessary. The pinned Renovate runtime recognizes `ghs_`
+by prefix; no real App permission sufficiency is claimed.

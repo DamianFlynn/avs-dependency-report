@@ -9,10 +9,26 @@ import urllib.parse
 from pathlib import Path
 from inventory import require
 
-# Only a future independently reviewed release may enable the live writer.
-# No workflow input, caller file or environment variable can override this.
-PROPOSALS_QUALIFIED = False
+# LOCAL UNPUBLISHED enabling candidate, not the published/default release.
+# Neither caller inputs nor an authority manifest can widen this build lock.
+PROPOSALS_QUALIFIED = True
+QUALIFIED_REPOSITORY = 'DamianFlynn/avs-dependency-report-smoke'
 AUTHORITY = '/repos/DamianFlynn/avs-dependency-report'
+
+
+def entry_gate(mode, env):
+    require(mode in ('report', 'propose'), 'unknown-mode')
+    if mode == 'propose':
+        require(PROPOSALS_QUALIFIED, 'proposal-not-qualified')
+        require(env.get('GITHUB_REPOSITORY') == QUALIFIED_REPOSITORY, 'proposal-repository-not-qualified')
+        require(env.get('GITHUB_RUN_ATTEMPT') == '1', 'proposal-rerun-forbidden')
+
+
+def installation_token_shape(token):
+    # Opaque suffix: no JWT parsing, assumed length, signature or grant validation.
+    # Exclude only characters unsafe for this ASCII HTTP-header transport.
+    return (token.startswith('ghs_') and len(token) > 4 and
+            all(0x21 <= ord(character) <= 0x7e for character in token))
 
 
 def load_approvals(client, revision, tool_revision):
@@ -64,7 +80,7 @@ def local_gate(env, event, approvals, root, source_sha, rows):
     checked = [r for r in rows if r['status'] == 'checked']
     require(all(r['file'] in review['paths'] and r['module'] in approval['modules'] for r in checked), 'unapproved-change-scope')
     token = env.get('PROPOSAL_TOKEN', '')
-    require(re.fullmatch(r'ghs_[A-Za-z0-9]+', token), 'installation-token-required')
+    require(installation_token_shape(token), 'installation-token-required')
     return approval, token
 
 
