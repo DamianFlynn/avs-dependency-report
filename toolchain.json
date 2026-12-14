@@ -1,0 +1,7 @@
+{
+  "image": "ghcr.io/renovatebot/renovate@sha256:46f9ee693b7dddb57e3587998ad9897b0101a494787a0a5d5bfc6e305e91bd18",
+  "version": "45.25.3",
+  "source": "https://github.com/renovatebot/renovate",
+  "revision": "4e0fccd35b1fb08422ce0742e925b8a389cf4fd2",
+  "license": "AGPL-3.0-only"
+}

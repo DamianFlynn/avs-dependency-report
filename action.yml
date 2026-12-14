@@ -1,0 +1,32 @@
+name: Public AVM dependency operation
+description: Independently authored public-only report and gated proposal runner
+inputs:
+  modules:
+    description: JSON array of exact public AVM module paths
+    required: true
+  mode:
+    description: report or explicitly gated propose
+    default: report
+  confirm:
+    description: Proposal requires CREATE_ONE_AVM_PR
+    default: ''
+  approval-sha:
+    description: Immutable approval authority commit selected at manual dispatch (proposal remains disabled)
+    default: ''
+outputs:
+  report:
+    description: Normalized result JSON file
+    value: ${{ steps.run.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        ACTION_HOME: ${{ github.action_path }}
+        TOOL_REVISION: ${{ github.action_ref }}
+        INPUT_MODULES: ${{ inputs.modules }}
+        AVM_MODE: ${{ inputs.mode }}
+        INPUT_CONFIRM: ${{ inputs.confirm }}
+        INPUT_APPROVAL_SHA: ${{ inputs.approval-sha }}
+      run: python3 "$ACTION_HOME/src/main.py" "$AVM_MODE"

@@ -1,0 +1,33 @@
+# Local draft reference, not an installed caller. No consumer is approved by default.
+# Owner supplies a short-lived single-repo installation token; this example creates none.
+name: Manual opt-in public AVM proposal
+on:
+  workflow_dispatch:
+    inputs:
+      approval_sha:
+        description: Reviewed full approval commit SHA (not a branch or tag)
+        required: true
+        type: string
+      modules:
+        description: JSON array of exact public AVM paths
+        required: true
+        type: string
+      create_one_pr:
+        description: Explicitly request one reviewed public AVM pin-update PR
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  propose:
+    if: inputs.create_one_pr == true && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: read
+    uses: DamianFlynn/avs-dependency-report/.github/workflows/propose.yml@af035d58c27b8b623228a8e62a08aa32a185e4b9
+    with:
+      modules: ${{ inputs.modules }}
+      confirm: CREATE_ONE_AVM_PR
+      approval-sha: ${{ inputs.approval_sha }}
+    secrets:
+      proposal_token: ${{ secrets.AVM_PROPOSAL_TOKEN }}

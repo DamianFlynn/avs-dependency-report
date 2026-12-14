@@ -1,0 +1,53 @@
+name: Reusable opt-in public AVM proposal
+on:
+  workflow_call:
+    inputs:
+      approval-sha:
+        description: Reviewed full approval commit SHA from the host approval-entries branch
+        required: true
+        type: string
+      modules:
+        description: JSON array of exact public AVM module paths
+        required: true
+        type: string
+      confirm:
+        description: Must be CREATE_ONE_AVM_PR
+        required: true
+        type: string
+    secrets:
+      proposal_token:
+        description: Short-lived installation token scoped to the approved caller only
+        required: true
+permissions:
+  contents: read
+jobs:
+  propose:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && inputs.confirm == 'CREATE_ONE_AVM_PR'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    concurrency:
+      group: avm-proposal-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: operation
+        uses: DamianFlynn/avs-dependency-report@c425876398e899520a12310de2a135676334a771
+        env:
+          PROPOSAL_TOKEN: ${{ secrets.proposal_token }}
+        with:
+          modules: ${{ inputs.modules }}
+          mode: propose
+          confirm: ${{ inputs.confirm }}
+          approval-sha: ${{ inputs.approval-sha }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.operation.outputs.report != ''
+        with:
+          name: avm-proposal
+          path: ${{ steps.operation.outputs.report }}
+          retention-days: 3
+          if-no-files-found: error
