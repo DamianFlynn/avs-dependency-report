@@ -1,4 +1,40 @@
 {
   "schema": 1,
-  "approved": []
+  "toolSha": "251d0d0aa3d3d26a3b7dae82fc669196e51b8de7",
+  "approved": [
+    {
+      "repository": "DamianFlynn/avs-dependency-report-smoke",
+      "defaultBranch": "main",
+      "baseSha": "9435005a53c27ca6606cf2ae0062052bf43108ec",
+      "actorIds": [
+        "6288143"
+      ],
+      "expires": "2026-12-14T17:38:28Z",
+      "modules": [
+        "avm/res/resources/resource-group"
+      ],
+      "appLogin": "damianflynn-avm-dependency-smoke[bot]",
+      "permissionReview": "contents:write,pull_requests:write,issues:read,metadata:read",
+      "routeReview": {
+        "reviewer": "DamianFlynn (one frozen smoke run authorized)",
+        "evidence": "Reviewed smoke-only candidate e0fe4fd; verified caller base and three workflow hashes, zero repo webhooks, fixture-only pull_request check and no deploy workflow. Hosted report 49329657437 selected exact patch.",
+        "noDeployment": true,
+        "paths": [
+          "infra/synthetic/fixture.bicep"
+        ],
+        "workflowHashes": {
+          ".github/workflows/public-avm-proposal.yml": "419db7c630aa3fec2670bce1385c93ac713d43c4f9d8ddd93817649f5171c747",
+          ".github/workflows/public-avm-report.yml": "a4ab06174768dd67eb491881cad9e4ca579e2a5741957b4aa5faf66a742161a3",
+          ".github/workflows/smoke-pr-check.yml": "d79102cea4d95dc91c4f0ffeacd24f2b549007edd99a01d1acb9652aaefad98d"
+        }
+      },
+      "expectedUpdates": [
+        {
+          "file": "infra/synthetic/fixture.bicep",
+          "reference": "br/public:avm/res/resources/resource-group:0.4.1",
+          "selected": "0.4.4"
+        }
+      ]
+    }
+  ]
 }
